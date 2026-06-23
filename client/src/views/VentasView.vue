@@ -12,6 +12,7 @@ import DatePicker from 'primevue/datepicker';
 import SelectButton from 'primevue/selectbutton';
 import ProgressSpinner from 'primevue/progressspinner';
 import KpiCard from '../components/KpiCard.vue';
+import PanelHallazgos from '../components/PanelHallazgos.vue';
 import EstadoVacio from '../components/EstadoVacio.vue';
 import api, { mensajeError } from '../api';
 import { moneda, numero, fechaHora, PALETA } from '../utils/format';
@@ -19,6 +20,7 @@ import { moneda, numero, fechaHora, PALETA } from '../utils/format';
 const toast = useToast();
 const cargando = ref(true);
 const datos = ref(null);
+const hallazgos = ref(null);
 const meses = ref(12);
 const opcionesMeses = [
   { etiqueta: '6 meses', valor: 6 },
@@ -29,7 +31,9 @@ const opcionesMeses = [
 async function cargar() {
   cargando.value = true;
   try {
-    datos.value = await api.dashboardVentas(meses.value);
+    const [ven, hl] = await Promise.all([api.dashboardVentas(meses.value), api.dashboardHallazgos('ventas')]);
+    datos.value = ven;
+    hallazgos.value = hl;
   } finally {
     cargando.value = false;
   }
@@ -159,6 +163,15 @@ async function registrarVenta() {
       <KpiCard titulo="Ticket promedio" :valor="moneda(datos.kpis.ticketPromedio)" icono="pi-receipt" color="#eab308" :nota="`${numero(datos.kpis.transacciones90d)} transacciones en 90 días`" />
       <KpiCard titulo="Margen promedio" :valor="datos.kpis.margenPromedioPct + '%'" icono="pi-percentage" color="#8b5cf6" nota="sobre ingresos · 90 días" />
     </div>
+
+    <PanelHallazgos
+      v-if="hallazgos && hallazgos.total > 0"
+      :hallazgos="hallazgos.hallazgos"
+      :conteo="hallazgos.conteo"
+      :limite="4"
+      titulo="Señales de ventas"
+      subtitulo="Productos en auge, caídas, márgenes y momentum de categorías"
+    />
 
     <div class="tarjeta">
       <div class="tarjeta-encabezado">

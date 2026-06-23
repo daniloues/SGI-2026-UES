@@ -52,6 +52,34 @@ barra lateral indican siempre qué persistencia está activa (`mongodb` o `memor
 
 ## Módulos del sistema
 
+### Motor de Hallazgos (Insights Engine) — el núcleo del DSS
+
+Más allá de los gráficos, el sistema **analiza los datos y dirige la atención** de la gerencia
+hacia dónde mirar. El *Centro de Decisiones* del panel (y los paneles de alertas en cada módulo)
+muestran hallazgos detectados automáticamente, rankeados por prioridad y filtrables por severidad
+(*críticos*, *atención*, *oportunidades*, *contexto*). Cada hallazgo se redacta con las **cifras
+reales** calculadas a partir de los datos — sin texto pre-escrito ni IA — e incluye una acción
+sugerida y un enlace al módulo correspondiente.
+
+Detecciones que realiza (`server/src/services/insightsEngine.js`):
+
+| Hallazgo | Lógica |
+|----------|--------|
+| **Quiebre de stock inminente** | Días de cobertura = stock ÷ velocidad de venta (30 días). < 7 días = crítico. |
+| **Exceso de inventario** | Cobertura > 5 meses con capital relevante inmovilizado. |
+| **Capital inmovilizado** | Sin ventas en 90+ días, con existencias valiosas. |
+| **Producto en auge** | Unidades últimos 30 días vs. 30 días previos: crecimiento ≥ 30 %. |
+| **Ventas en descenso** | Misma comparación: caída ≥ 35 %. |
+| **Precio bajo costo** | `precioVenta < precioCosto` (cada venta genera pérdida). |
+| **Alto volumen, margen bajo** | Top en unidades pero margen < 18 %: oportunidad de pricing. |
+| **Producto estrella** | Mayor aporte de margen bruto en 30 días. |
+| **Momentum de categoría** | Ingresos por rubro, 30 días vs. previos (±18 %). |
+| **Proyección del mes** | Extrapola el ritmo actual y lo compara con el mes anterior. |
+
+> Nota: el modelo de datos es de **una sola tienda**, por lo que el análisis "dónde mirar" se hace
+> sobre *productos* y *categorías* (no sucursales). Agregar una dimensión de ubicación sería una
+> extensión natural del esquema.
+
 ### A. Módulo de Inteligencia de Inventario (`/inventario`)
 
 Decisiones que soporta:
@@ -97,12 +125,12 @@ SGI-2026-UES/
 │       ├── models/          # esquemas Mongoose (Product, Sale)
 │       ├── store/           # fachada de persistencia (mongo | memoria)
 │       ├── routes/          # productos, ventas, dashboard, simulación
-│       ├── services/        # analítica de inventario y de ventas
+│       ├── services/        # analítica de inventario, ventas y motor de hallazgos
 │       └── seed/            # catálogo demo + generador de historial
 ├── client/                  # Vue 3 + Vite + PrimeVue + Chart.js
 │   └── src/
 │       ├── views/           # Panel, Inventario, Ventas, Simulación
-│       ├── components/      # KpiCard, EstadoVacio
+│       ├── components/      # KpiCard, PanelHallazgos, EstadoVacio
 │       └── api/             # cliente Axios de la API
 ├── Dockerfile               # imagen multi-etapa (build Vite → Express)
 └── heroku.yml               # despliegue en Heroku Container Registry
@@ -118,6 +146,7 @@ SGI-2026-UES/
 | POST | `/api/productos/:id/reabastecer` | Ingresar unidades al stock |
 | GET/POST | `/api/ventas` | Listar / registrar ventas (descuenta stock) |
 | GET | `/api/dashboard/resumen` | KPIs consolidados del panel general |
+| GET | `/api/dashboard/hallazgos` | Motor de Hallazgos (alertas y oportunidades); `?modulo=` filtra |
 | GET | `/api/dashboard/inventario` | Analítica del módulo de inventario |
 | GET | `/api/dashboard/ventas?meses=n` | Analítica del módulo de ventas |
 | GET | `/api/simulacion/estado` | Conteos y rango del historial cargado |

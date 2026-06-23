@@ -3,10 +3,10 @@ import { computed, onMounted, ref } from 'vue';
 import { useRouter } from 'vue-router';
 import Chart from 'primevue/chart';
 import Tag from 'primevue/tag';
-import Message from 'primevue/message';
 import ProgressSpinner from 'primevue/progressspinner';
 import Button from 'primevue/button';
 import KpiCard from '../components/KpiCard.vue';
+import PanelHallazgos from '../components/PanelHallazgos.vue';
 import EstadoVacio from '../components/EstadoVacio.vue';
 import api from '../api';
 import { moneda, numero, PALETA, ETIQUETA_ESTADO } from '../utils/format';
@@ -79,10 +79,11 @@ onMounted(async () => {
   </div>
 
   <template v-else-if="datos && hayDatos">
-    <Message v-if="datos.inventario.criticos > 0" severity="warn" icon="pi pi-exclamation-triangle" :closable="false">
-      <b>{{ datos.inventario.criticos }}</b> producto(s) en stock crítico requieren reabastecimiento inmediato.
-      <a style="cursor: pointer; text-decoration: underline; margin-left: 4px" @click="router.push('/inventario')">Ver inventario</a>
-    </Message>
+    <PanelHallazgos
+      :hallazgos="datos.hallazgos.hallazgos"
+      :conteo="datos.hallazgos.conteo"
+      :limite="6"
+    />
 
     <div class="grilla-kpi">
       <KpiCard
