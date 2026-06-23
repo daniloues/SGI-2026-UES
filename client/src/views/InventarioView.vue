@@ -13,6 +13,7 @@ import InputNumber from 'primevue/inputnumber';
 import Select from 'primevue/select';
 import ProgressSpinner from 'primevue/progressspinner';
 import KpiCard from '../components/KpiCard.vue';
+import PanelHallazgos from '../components/PanelHallazgos.vue';
 import EstadoVacio from '../components/EstadoVacio.vue';
 import api, { mensajeError } from '../api';
 import { moneda, numero, fechaCorta, PALETA, ETIQUETA_ESTADO } from '../utils/format';
@@ -22,6 +23,7 @@ const confirm = useConfirm();
 
 const cargando = ref(true);
 const datos = ref(null);
+const hallazgos = ref(null);
 const busqueda = ref('');
 const categoriaFiltro = ref(null);
 
@@ -39,7 +41,9 @@ const CATEGORIAS = [
 async function cargar() {
   cargando.value = true;
   try {
-    datos.value = await api.dashboardInventario();
+    const [inv, hl] = await Promise.all([api.dashboardInventario(), api.dashboardHallazgos('inventario')]);
+    datos.value = inv;
+    hallazgos.value = hl;
   } finally {
     cargando.value = false;
   }
@@ -160,6 +164,15 @@ function eliminar(producto) {
       <KpiCard titulo="Stock crítico" :valor="String(datos.kpis.criticos)" icono="pi-exclamation-circle" color="#dc2626" nota="bajo el punto de reorden" />
       <KpiCard titulo="Baja rotación" :valor="String(datos.kpis.enBajaRotacion)" icono="pi-clock" color="#8b5cf6" nota="60+ días sin venta" />
     </div>
+
+    <PanelHallazgos
+      v-if="hallazgos && hallazgos.total > 0"
+      :hallazgos="hallazgos.hallazgos"
+      :conteo="hallazgos.conteo"
+      :limite="4"
+      titulo="Alertas de inventario"
+      subtitulo="Riesgos de quiebre, exceso y capital inmovilizado detectados automáticamente"
+    />
 
     <div class="grilla-2">
       <div class="tarjeta">

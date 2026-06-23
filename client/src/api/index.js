@@ -26,6 +26,7 @@ export default {
   dashboardResumen: () => http.get('/dashboard/resumen').then((r) => r.data),
   dashboardInventario: () => http.get('/dashboard/inventario').then((r) => r.data),
   dashboardVentas: (meses = 12) => http.get('/dashboard/ventas', { params: { meses } }).then((r) => r.data),
+  dashboardHallazgos: (modulo) => http.get('/dashboard/hallazgos', { params: modulo ? { modulo } : {} }).then((r) => r.data),
 
   // Simulación
   estadoSimulacion: () => http.get('/simulacion/estado').then((r) => r.data),

@@ -2,8 +2,21 @@ const { Router } = require('express');
 const store = require('../store');
 const { computeInventario } = require('../services/inventoryAnalytics');
 const { computeVentas } = require('../services/salesAnalytics');
+const { computeInsights } = require('../services/insightsEngine');
 
 const router = Router();
+
+// Motor de Hallazgos — alertas y oportunidades detectadas automáticamente.
+// El parámetro opcional ?modulo=inventario|ventas filtra por área.
+router.get('/hallazgos', async (req, res) => {
+  const [productos, ventas] = await Promise.all([store.products.list(), store.sales.list()]);
+  const resultado = computeInsights(productos, ventas);
+  if (req.query.modulo) {
+    const hallazgos = resultado.hallazgos.filter((h) => h.modulo === req.query.modulo);
+    return res.json({ ...resultado, hallazgos, total: hallazgos.length });
+  }
+  res.json(resultado);
+});
 
 // Módulo A — Inteligencia de Inventario
 router.get('/inventario', async (req, res) => {
@@ -23,8 +36,10 @@ router.get('/resumen', async (req, res) => {
   const [productos, ventas] = await Promise.all([store.products.list(), store.sales.list()]);
   const inv = computeInventario(productos, ventas);
   const ven = computeVentas(ventas, 12);
+  const hallazgos = computeInsights(productos, ventas);
 
   res.json({
+    hallazgos,
     ventas: {
       ventasMes: ven.kpis.ventasMes,
       variacionMensual: ven.kpis.variacionMensual,
